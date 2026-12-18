@@ -6,8 +6,8 @@
 
 <!-- Für Google: Titel und Beschreibung erscheinen so in den Suchergebnissen -->
 <title>Prompt-Ersteller – KI-Prompts für Studium, Social Media und Bild-KI</title>
-<meta name="description" content="Kostenloser Prompt-Ersteller: Wähle Studium, Social Media oder Bild-KI, beantworte ein paar Fragen und bekomme einen fertigen Prompt für ChatGPT, Claude, Midjourney und Co. zum Kopieren.">
-<meta name="keywords" content="Prompt Generator, Prompt erstellen, KI Prompt, ChatGPT Prompt, Midjourney Prompt, Prompt für Studium, Social Media Prompt">
+<meta name="description" content="Kostenloser Prompt-Ersteller: Wähle Studium, Social Media oder Bild-KI, beantworte ein paar Fragen und bekomme einen fertigen Prompt für ChatGPT, Claude, Midjourney und Co. – oder lass deinen eigenen Prompt verbessern.">
+<meta name="keywords" content="Prompt Generator, Prompt erstellen, Prompt verbessern, Prompt optimieren, KI Prompt, ChatGPT Prompt, Midjourney Prompt, Prompt für Studium, Social Media Prompt">
 
 <!-- Für Vorschauen in WhatsApp, Discord, Instagram & Co. -->
 <meta property="og:type" content="website">
@@ -88,7 +88,7 @@ h2{margin:0 0 12px;font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spaci
 .schritte li:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--akzent);color:var(--akzent-ink);font-weight:700;z-index:1}
 
 /* Die drei Modi mit Beispiel */
-.modi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.modi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .modus{display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:20px;background:var(--flaeche);border:1px solid var(--linie)}
 .modus h3{display:flex;align-items:center;gap:10px;margin:0;font-size:21px}
 .modus h3 svg{width:24px;height:24px;color:var(--akzent);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -186,7 +186,7 @@ footer .breite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12p
       <h2>So funktioniert's</h2>
       <p class="unter">Kein Prompt-Wissen nötig. Der Prompt-Ersteller fragt nach, was du brauchst, und schreibt den Prompt für dich.</p>
       <ol class="schritte">
-        <li><b>Modus wählen</b><span>Studium, Social Media oder Bild-KI.</span></li>
+        <li><b>Modus wählen</b><span>Studium, Social Media, Bild-KI – oder deinen eigenen Prompt verbessern lassen.</span></li>
         <li><b>Fragen beantworten</b><span>Meist nur zwei, drei kurze Rückfragen. „Mach einfach“ geht auch.</span></li>
         <li><b>Prompt kopieren</b><span>Ein Klick – und ab damit in ChatGPT, Claude oder Midjourney.</span></li>
       </ol>
@@ -196,7 +196,7 @@ footer .breite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12p
   <!-- Die drei Modi -->
   <section class="trenn">
     <div class="breite">
-      <h2>Drei Modi für alles, was du mit KI machst</h2>
+      <h2>Vier Modi für alles, was du mit KI machst</h2>
       <p class="unter">Jeder Modus stellt die passenden Fragen – und baut den Prompt so, wie die jeweilige KI ihn am besten versteht.</p>
       <div class="modi">
         <article class="modus">
@@ -221,6 +221,14 @@ footer .breite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12p
           <div class="beispiel">
             <span class="du">Roboterarm in einer Werkstatt, Midjourney</span>
             <span class="prompt"><b>Dein Prompt</b>A cinematic photo of an industrial robot arm in a dim workshop, warm light --ar 16:9</span>
+          </div>
+        </article>
+        <article class="modus">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9"/><path d="M14 4l1 2.5L17.5 7.5 15 8.5 14 11l-1-2.5L10.5 7.5 13 6.5z"/><path d="M19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></svg>Prompt verbessern</h3>
+          <p>Du hast schon einen Prompt, aber die Antworten sind mies? Einfügen – und du bekommst eine bessere Version plus kurze Erklärung, was sich geändert hat. So lernst du nebenbei, selbst bessere Prompts zu schreiben.</p>
+          <div class="beispiel">
+            <span class="du">erklär mir thermodynamik</span>
+            <span class="prompt"><b>Verbessert</b>Du bist ein erfahrener Tutor für Thermodynamik. Erkläre mir den ersten Hauptsatz Schritt für Schritt mit einem Alltagsbeispiel …</span>
           </div>
         </article>
       </div>

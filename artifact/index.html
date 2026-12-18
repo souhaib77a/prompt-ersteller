@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt-Ersteller</title>
-<meta name="claude:search" content="Ein Chat-Werkzeug, das beim Schreiben guter KI-Prompts hilft. Man wählt einen Modus (Studium, Social Media oder Bild-KI), beantwortet ein paar Rückfragen von Claude und bekommt einen fertigen Prompt zum Kopieren. Dunkles, modernes Chat-Design wie eine KI-App: links eine Seitenleiste mit „Neuer Chat“, Projekten (Ordnern für Chats) und gespeicherten Chatverläufen, rechts runde Modus-Pillen, weiche Nachrichtenblasen, orange Akzentfarbe und eine Prompt-Karte mit Kopieren-Knopf. Auch bekannt als Prompt-Generator oder Prompt-Assistent.">
+<meta name="claude:search" content="Ein Chat-Werkzeug, das beim Schreiben guter KI-Prompts hilft. Man wählt einen Modus (Studium, Social Media, Bild-KI oder Prompt verbessern), beantwortet ein paar Rückfragen von Claude oder fügt einen eigenen Prompt ein und bekommt einen fertigen, verbesserten Prompt zum Kopieren. Dunkles, modernes Chat-Design wie eine KI-App: links eine Seitenleiste mit „Neuer Chat“, Projekten (Ordnern für Chats) und gespeicherten Chatverläufen, rechts runde Modus-Pillen, weiche Nachrichtenblasen, orange Akzentfarbe und eine Prompt-Karte mit Kopieren-Knopf. Auch bekannt als Prompt-Generator oder Prompt-Assistent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -111,7 +111,7 @@ header p{margin:8px 0 0;color:var(--leise);max-width:60ch}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding-top:12px;padding-bottom:12px}
 
 /* Modus-Auswahl: runde "Pillen" */
-.modi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .modus{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:44px;padding:0 18px;border-radius:999px;
   background:var(--flaeche);color:var(--ink);border:1px solid var(--linie);font-weight:500;transition:background .15s,border-color .15s}
 .modus:hover{background:var(--flaeche2)}
@@ -184,7 +184,14 @@ dialog button[value=ok]{background:var(--akzent);color:var(--akzent-ink);border-
 /* Wenn der Chatbereich schmal ist (z. B. neben der Leiste): Pillen ohne Symbol.
    "@container" fragt die Breite von <main> ab, nicht die des ganzen Fensters. */
 main{container-type:inline-size}
+/* Mittelbreit: vier Pillen ohne Symbol in einer Reihe */
+@container (max-width:640px){
+  .modus{padding:0 8px;font-size:14px}
+  .modus svg{display:none}
+}
+/* Schmal: Pillen als 2 × 2 */
 @container (max-width:470px){
+  .modi{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modi{gap:6px}
   .modus{padding:0 6px;font-size:14px}
   .modus svg{display:none}
@@ -245,6 +252,8 @@ main{container-type:inline-size}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg>Social Media</button>
     <button class="modus" type="button" data-modus="bild_ki" aria-pressed="false" title="Midjourney, DALL-E und Co.">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Bild-KI</button>
+    <button class="modus" type="button" data-modus="verbessern" aria-pressed="false" title="Eigenen Prompt einfügen und verbessern lassen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9"/><path d="M14 4l1 2.5L17.5 7.5 15 8.5 14 11l-1-2.5L10.5 7.5 13 6.5z"/><path d="M19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></svg>Verbessern</button>
   </section>
 
   <p class="hinweis" id="hinweis" hidden></p>
@@ -357,6 +366,20 @@ Wichtig zu klären (nur was noch fehlt):
 
 Für den Prompt: Schreib ihn auf Englisch, weil die meisten Bildgeneratoren damit die besten Ergebnisse liefern – außer die Person wünscht ausdrücklich Deutsch. Erkläre nach dem Block kurz auf Deutsch, was drinsteht. Beschreibe das Bild konkret und anschaulich statt mit vagen Wörtern wie "schön". Passe die Form an das Programm an: bei Midjourney Parameter wie --ar 16:9 ans Ende; bei Stable Diffusion zusätzlich eine Zeile "Negative prompt: …"; bei ChatGPT/DALL-E ganze, beschreibende Sätze. Kennst du das Programm nicht, schreib einen neutralen, beschreibenden Prompt.`,
   },
+  verbessern: {
+    hallo: "Füg hier deinen Prompt ein – egal wie kurz oder chaotisch. Ich mache eine bessere Version daraus und erkläre dir, was ich verändert habe.",
+    anleitung: `Modus: PROMPT VERBESSERN
+Die Person fügt einen eigenen Prompt ein (für ChatGPT, Claude, Gemini, Midjourney o. Ä.) und möchte eine bessere Version davon.
+
+So gehst du in diesem Modus vor:
+- Ist der Prompt verständlich, verbessere ihn sofort – ohne Rückfragen. Stell höchstens eine kurze Rückfrage, wenn etwas Entscheidendes völlig unklar ist (z. B. wofür das Ergebnis gebraucht wird).
+- Schreibt die Person statt eines fertigen Prompts nur eine Idee oder Frage, nimm sie als Rohfassung und mach daraus einen guten Prompt.
+- Behalte Absicht, Sprache und Ziel-KI des Originals bei. Erfinde keine Angaben über die Person: Wo Wichtiges fehlt, setz klare Platzhalter wie [DEIN FACH] oder [ZIELGRUPPE].
+- Typische Verbesserungen: passende Rolle, Kontext (wer fragt, wofür), genaue Aufgabe, gewünschtes Format und Länge, Beispiele, Einschränkungen – bei Bild-KIs eine konkrete Bildbeschreibung und passende Parameter.
+- Mach den Prompt präzise, nicht unnötig lang.
+
+Nach dem Block (statt der 1–2 Sätze aus den allgemeinen Regeln): Liste in 3–5 kurzen Punkten mit "- " auf, was du verbessert hast und warum, z. B. "- Rolle ergänzt: Die KI antwortet dann fachlich passender." So lernt die Person, selbst bessere Prompts zu schreiben. Biete danach an, ihn weiter anzupassen.`,
+  },
 };
 
 // Die Anweisungen gehen als erste Nachricht mit (Artifacts haben keinen System-Prompt).
@@ -406,7 +429,7 @@ const NICHT_DA = "Diese Seite fragt Claude über dein eigenes Claude-Konto. Öff
 // gehört nur diesem Browser auf diesem Gerät, und niemand sonst kann ihn lesen.
 const SPEICHER_KEY = "prompt-ersteller.chats.v1";
 const MAX_CHATS = 100;
-const MODUS_NAME = { studium: "Studium", social_media: "Social Media", bild_ki: "Bild-KI" };
+const MODUS_NAME = { studium: "Studium", social_media: "Social Media", bild_ki: "Bild-KI", verbessern: "Prompt verbessern" };
 
 // Prüft, ob ein gespeicherter Chat vollständig ist (alte oder kaputte Daten aussortieren)
 function gueltigerChat(c) {
@@ -825,6 +848,8 @@ function neuZeichnen() {
 
 function modusMarkieren() {
   for (const k of knoepfe) k.setAttribute("aria-pressed", k.dataset.modus === modus ? "true" : "false");
+  // Im Modus "Prompt verbessern" zeigt das Eingabefeld einen passenden Hinweis
+  feld.placeholder = modus === "verbessern" ? "Füg hier deinen Prompt ein …" : "Schreib deine Nachricht …";
 }
 
 function setzeLaeuft(laeuft) {
