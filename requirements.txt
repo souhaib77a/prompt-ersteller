@@ -1,0 +1,7 @@
+# Liste der Python-Pakete, die dieses Projekt braucht.
+# Installieren mit:  py -m pip install -r requirements.txt
+
+fastapi        # Web-Framework: baut unseren Server (Backend)
+uvicorn        # startet den FastAPI-Server, damit der Browser ihn erreicht
+anthropic      # offizielles Paket, um mit Claude zu sprechen
+python-dotenv  # liest den geheimen API-Schlüssel aus der .env-Datei

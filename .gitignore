@@ -1,0 +1,11 @@
+# Diese Dateien und Ordner werden von Git ignoriert,
+# also nie hochgeladen (z. B. zu GitHub).
+
+# Geheimer API-Schlüssel – darf NIE hochgeladen werden!
+.env
+
+# Virtuelle Umgebung – kann jeder mit requirements.txt selbst neu bauen
+.venv/
+
+# Zwischenspeicher, den Python automatisch anlegt
+__pycache__/

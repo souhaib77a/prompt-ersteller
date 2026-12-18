@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <!-- Zeichensatz, damit Umlaute (ä, ö, ü) richtig angezeigt werden -->
+  <meta charset="UTF-8">
+  <!-- Sorgt dafür, dass die Seite auch auf dem Handy richtig skaliert -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt-Ersteller</title>
+  <!-- Das Aussehen steht in einer eigenen Datei -->
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Die Chat-Logik. "defer" = erst ausführen, wenn die Seite fertig geladen ist -->
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+
+    <!-- Kopfbereich mit Titel -->
+    <header class="kopf">
+      <h1>Prompt-Ersteller</h1>
+      <p class="untertitel">Wähle einen Modus, beantworte ein paar Fragen – und bekomm einen fertigen Prompt zum Kopieren.</p>
+    </header>
+
+    <!-- Modus-Auswahl: drei Knöpfe. data-modus ist der Wert, den der Server erwartet. -->
+    <section class="modi" aria-label="Modus wählen">
+      <button class="modus aktiv" type="button" data-modus="studium" aria-pressed="true">
+        <span class="modus-symbol" aria-hidden="true">🎓</span>
+        <span class="modus-name">Studium</span>
+        <span class="modus-text">Lernen, Prüfungen, Übungen</span>
+      </button>
+      <button class="modus" type="button" data-modus="social_media" aria-pressed="false">
+        <span class="modus-symbol" aria-hidden="true">📱</span>
+        <span class="modus-name">Social Media</span>
+        <span class="modus-text">Posts, Captions, Skripte</span>
+      </button>
+      <button class="modus" type="button" data-modus="bild_ki" aria-pressed="false">
+        <span class="modus-symbol" aria-hidden="true">🎨</span>
+        <span class="modus-name">Bild-KI</span>
+        <span class="modus-text">Midjourney, DALL-E & Co.</span>
+      </button>
+    </section>
+
+    <!-- Das Chatfenster -->
+    <section class="chat" aria-label="Chat">
+      <!-- Hier erscheinen die Nachrichten. aria-live liest neue Nachrichten für Screenreader vor. -->
+      <!-- Die Nachrichten erzeugt app.js automatisch. -->
+      <div class="verlauf" id="verlauf" aria-live="polite"></div>
+
+      <!-- Eingabebereich: Textfeld + Senden-Knopf -->
+      <form class="eingabe" id="eingabe-formular">
+        <label for="eingabe-text" class="nur-screenreader">Deine Nachricht</label>
+        <textarea id="eingabe-text" rows="2" placeholder="Schreib deine Nachricht …" required></textarea>
+        <button type="submit" class="senden">Senden</button>
+      </form>
+    </section>
+
+    <footer class="fuss">
+      <button type="button" class="neu-starten">Neues Gespräch</button>
+      <span>Läuft lokal auf deinem Laptop · Antworten von Claude</span>
+    </footer>
+
+  </main>
+</body>
+</html>

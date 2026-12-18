@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt-Ersteller</title>
+<meta name="claude:search" content="Ein Chat-Werkzeug, das beim Schreiben guter KI-Prompts hilft. Man wählt einen Modus (Studium, Social Media oder Bild-KI), beantwortet ein paar Rückfragen von Claude und bekommt einen fertigen Prompt zum Kopieren. Dunkles, modernes Chat-Design wie eine KI-App: links eine Seitenleiste mit „Neuer Chat“, Projekten (Ordnern für Chats) und gespeicherten Chatverläufen, rechts runde Modus-Pillen, weiche Nachrichtenblasen, orange Akzentfarbe und eine Prompt-Karte mit Kopieren-Knopf. Auch bekannt als Prompt-Generator oder Prompt-Assistent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Farben: modern und dunkel (immer, auch im hellen Modus) ===== */
+:root{
+  color-scheme:dark;
+  --bg:#141414;          /* Hintergrund */
+  --flaeche:#1e1e1e;     /* Karten, Eingabe */
+  --flaeche2:#2a2a2a;    /* eigene Nachrichten, Hover */
+  --linie:#333333;       /* feine Ränder */
+  --ink:#ececec;         /* Text */
+  --leise:#9b9b9b;       /* Nebentext */
+  --akzent:#ff8a3d;      /* warmes Orange: Knöpfe, aktiver Modus */
+  --akzent-ink:#1a1209;  /* Text auf Orange */
+  --fehler:#ff8f86;
+  --rund:18px;           /* Rundung der Blasen und Karten */
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip;
+  height:100vh;height:100dvh;display:flex}
+/* Rechte Spalte: Kopf + Chat */
+.spalte{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+
+/* ===== Seitenleiste mit den Chatverläufen ===== */
+/* Die Leiste scrollt als Ganzes; "Neuer Chat" bleibt oben stehen */
+#seite{width:250px;flex:none;height:100%;display:flex;flex-direction:column;gap:6px;padding:14px 10px;background:#0e0e0e;border-right:1px solid var(--linie);
+  overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+.neu-chat{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--akzent);color:var(--akzent-ink);font-weight:600;box-shadow:0 6px 12px #0e0e0e}
+.neu-chat:hover{filter:brightness(1.08)}
+/* Überschrift eines Bereichs (Projekte, Verlauf) mit kleinem Knopf rechts */
+.abschnitt-kopf{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 2px 10px}
+#seite h2{margin:0;font-size:13px;font-weight:600;color:var(--leise)}
+.mini{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--leise)}
+.mini:hover{background:var(--flaeche2);color:var(--ink)}
+.mini svg{width:16px;height:16px}
+#liste,#projekte{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+#liste li,#projekte li{display:flex;align-items:center;border-radius:12px}
+#liste li:hover,#liste li.aktiv,#projekte li:hover,#projekte li.aktiv{background:var(--flaeche2)}
+#projekte li.aktiv .eintrag b{color:var(--akzent)}
+.eintrag{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 4px 8px 12px;background:transparent;border:0;color:var(--ink);text-align:left}
+.eintrag b{width:100%;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eintrag span{font-size:13px;color:var(--leise)}
+/* Projekt-Eintrag: Ordner-Symbol links neben dem Namen */
+.projekt-eintrag{flex-direction:row;align-items:center;gap:10px}
+.projekt-eintrag svg{width:18px;height:18px;flex:none;color:var(--leise)}
+.projekt-eintrag div{min-width:0;display:flex;flex-direction:column}
+.loeschen{flex:none;width:36px;height:36px;margin-right:4px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--leise);opacity:0}
+#liste li:hover .loeschen,#liste li.aktiv .loeschen,#projekte li:hover .loeschen,#projekte li.aktiv .loeschen,.loeschen:focus-visible{opacity:1}
+.loeschen:hover{background:#3a2020;color:var(--fehler)}
+.loeschen svg{width:16px;height:16px}
+@media(hover:none){.loeschen{opacity:1}}
+.leer,.speicher-info{margin:0 10px;font-size:13px;color:var(--leise)}
+.leer[hidden]{display:none}
+.speicher-info{margin-top:auto;padding-top:16px}
+
+/* Anzeige über dem Chat, wenn ein Projekt geöffnet ist */
+.projekt-chip{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;color:var(--akzent)}
+.projekt-chip[hidden]{display:none}
+.projekt-chip svg{width:16px;height:16px;flex:none}
+.projekt-chip b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projekt-chip button{margin-left:4px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--linie);background:transparent;color:var(--leise);font-size:13px}
+.projekt-chip button:hover{color:var(--ink);background:var(--flaeche)}
+
+/* "⋯"-Knopf an jedem Chat (öffnet das Chat-Menü) */
+.aktion{flex:none;width:36px;height:36px;margin-right:4px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--leise);opacity:0}
+#liste li:hover .aktion,#liste li.aktiv .aktion,.aktion:focus-visible{opacity:1}
+.aktion:hover{background:#3a3a3a;color:var(--ink)}
+.aktion svg{width:18px;height:18px}
+@media(hover:none){.aktion{opacity:1}}
+
+/* Chat-Menü: Liste der Projekte zum Verschieben */
+#chat-menue{width:min(360px,92vw)}
+.menue-titel{margin:0 0 14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat-menue h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--leise)}
+.optionen{display:flex;flex-direction:column;gap:4px;margin:0 0 18px;max-height:45vh;overflow-y:auto}
+dialog .optionen button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:0;background:transparent;color:var(--ink);text-align:left}
+dialog .optionen button:hover{background:var(--flaeche2)}
+dialog .optionen button[aria-current=true]{background:var(--flaeche2);color:var(--akzent);font-weight:600}
+.optionen svg{width:18px;height:18px;flex:none}
+.optionen span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog button.gefahr{color:var(--fehler);border-color:#4a2523;margin-right:auto}
+dialog button.gefahr:hover{background:#2a1615}
+
+/* Eingabefeld im Fenster "Neues Projekt" */
+dialog label{display:block;margin:0 0 8px;font-weight:600}
+dialog input{width:100%;min-height:44px;margin:0 0 18px;padding:0 14px;border-radius:12px;border:1px solid var(--linie);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+dialog input:focus{outline:2px solid var(--akzent);border-color:transparent}
+
+/* Knöpfe oben (nur auf schmalen Bildschirmen sichtbar) */
+.oben{display:none}
+.icon-knopf{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--linie);background:var(--flaeche);color:var(--ink)}
+.icon-knopf svg{width:20px;height:20px}
+#schleier{display:none}
+button,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+
+/* ===== Kopf und Hauptbereich: eine schmale, mittige Spalte ===== */
+header,main{width:100%;max-width:780px;margin:0 auto;padding-inline:16px}
+header{padding-top:28px;padding-bottom:6px}
+h1{margin:0;font-size:clamp(32px,6vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+header p{margin:8px 0 0;color:var(--leise);max-width:60ch}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding-top:12px;padding-bottom:12px}
+
+/* Modus-Auswahl: runde "Pillen" */
+.modi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modus{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:44px;padding:0 18px;border-radius:999px;
+  background:var(--flaeche);color:var(--ink);border:1px solid var(--linie);font-weight:500;transition:background .15s,border-color .15s}
+.modus:hover{background:var(--flaeche2)}
+.modus svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modus[aria-pressed=true]{background:var(--akzent);color:var(--akzent-ink);border-color:var(--akzent)}
+
+/* Hinweis, wenn Claude hier nicht verfügbar ist */
+.hinweis{margin:0;padding:12px 16px;border-radius:14px;background:#2a1d12;color:#ffc8a0;border:1px solid #4a3220}
+.hinweis[hidden]{display:none}
+
+/* Chatverlauf: ohne Rahmen, scrollt für sich */
+.chat{flex:1;min-height:220px;display:flex;flex-direction:column;gap:12px}
+#verlauf{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding:8px 2px}
+.msg{display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.msg p{margin:0;white-space:pre-wrap}
+/* Claude: Text ohne Blase, wie in der Claude- oder ChatGPT-App */
+.claude{align-self:stretch;max-width:100%}
+/* Du: weiche graue Blase rechts */
+.nutzer{align-self:flex-end;max-width:82%;padding:10px 16px;border-radius:var(--rund) var(--rund) 6px var(--rund);background:var(--flaeche2)}
+.denkt{color:var(--leise);animation:puls 1.4s ease-in-out infinite}
+.fehler{align-self:flex-start;padding:10px 16px;border-radius:14px;color:var(--fehler);background:#2a1615;border:1px solid #4a2523}
+.zusatz{font-size:14px;color:var(--leise)}
+@keyframes puls{50%{opacity:.4}}
+
+/* Der fertige Prompt: eine abgerundete Karte */
+.prompt{border-radius:var(--rund);background:var(--flaeche);border:1px solid var(--linie);overflow:hidden}
+.prompt-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--linie);font-size:14px;font-weight:600;color:var(--akzent)}
+.kopieren{min-height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--akzent);color:var(--akzent-ink);font-size:14px;font-weight:600}
+.kopieren:hover{filter:brightness(1.08)}
+.kopieren.ok{background:#3ecf8e;color:#0b1f15}
+.prompt pre{margin:0;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 Inter,system-ui,sans-serif;color:var(--ink)}
+
+/* Eingabe: eine runde "Kapsel" mit rundem Senden-Knopf */
+#form{display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 18px;border-radius:26px;background:var(--flaeche);border:1px solid var(--linie);transition:border-color .15s}
+#form:focus-within{border-color:#6a6a6a}
+/* Kein eckiger Rahmen im Textfeld – die runde Kapsel zeigt den Fokus schon */
+textarea:focus-visible{outline:none}
+textarea{flex:1;min-height:44px;max-height:160px;resize:none;padding:10px 0;font-size:16px;color:var(--ink);background:transparent;border:0;outline:none}
+textarea::placeholder{color:var(--leise)}
+.senden{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:var(--akzent);color:var(--akzent-ink)}
+.senden svg{width:20px;height:20px}
+.senden .stopp-symbol,.senden.stopp .pfeil{display:none}
+.senden.stopp .stopp-symbol{display:block}
+.senden.stopp{background:var(--ink);color:var(--bg)}
+.senden:disabled,textarea:disabled{opacity:.45;cursor:not-allowed}
+
+/* Fußzeile */
+footer{text-align:center;font-size:13px;color:var(--leise)}
+
+/* Nachfrage-Fenster */
+dialog{border:1px solid var(--linie);border-radius:20px;background:var(--flaeche);color:var(--ink);padding:22px;max-width:360px}
+dialog::backdrop{background:rgb(0 0 0/.6)}
+dialog p{margin:0 0 18px}
+dialog menu{display:flex;gap:8px;justify-content:flex-end;margin:0;padding:0}
+dialog button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--linie);background:transparent;color:var(--ink)}
+dialog button[value=ok]{background:var(--akzent);color:var(--akzent-ink);border-color:var(--akzent);font-weight:600}
+
+/* Nur auf dem Handy: Seitenleiste klappt von links herein (sonst ist sie immer da) */
+@media(max-width:639px){
+  #seite{position:fixed;inset:0 auto 0 0;z-index:20;width:min(300px,85vw);transform:translateX(-100%);transition:transform .2s ease}
+  #seite.offen{transform:none}
+  #schleier{position:fixed;inset:0;z-index:15;background:rgb(0 0 0/.55)}
+  #schleier.offen{display:block}
+  .oben{display:flex;justify-content:space-between;margin-bottom:14px}
+}
+
+/* Dünne, dunkle Scrollleiste */
+#verlauf{scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+
+/* Wenn der Chatbereich schmal ist (z. B. neben der Leiste): Pillen ohne Symbol.
+   "@container" fragt die Breite von <main> ab, nicht die des ganzen Fensters. */
+main{container-type:inline-size}
+@container (max-width:470px){
+  .modi{gap:6px}
+  .modus{padding:0 6px;font-size:14px}
+  .modus svg{display:none}
+  .nutzer{max-width:90%}
+}
+@media(max-width:600px){
+  header{padding-top:18px}
+}
+@media(prefers-reduced-motion:reduce){.denkt{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Seitenleiste wie bei Claude: oben "Neuer Chat", darunter Projekte, darunter der Verlauf -->
+<aside id="seite" aria-label="Seitenleiste">
+  <button class="neu-chat" id="neu" type="button">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Neuer Chat</button>
+
+  <div class="abschnitt-kopf">
+    <h2>Projekte</h2>
+    <button class="mini" id="projekt-neu" type="button" aria-label="Neues Projekt anlegen" title="Neues Projekt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+  <ul id="projekte"></ul>
+  <p class="leer" id="projekte-leer">Noch keine Projekte. Mit + legst du eins an, z. B. für ein Fach.</p>
+
+  <div class="abschnitt-kopf"><h2 id="verlauf-titel">Verlauf</h2></div>
+  <ul id="liste"></ul>
+  <p class="leer" id="leer">Noch keine Chats. Sobald Claude dir antwortet, erscheint dein Chat hier.</p>
+  <p class="speicher-info" id="speicher-info">Deine Chats werden nur in diesem Browser gespeichert. Niemand sonst sieht sie.</p>
+</aside>
+<div id="schleier"></div>
+
+<div class="spalte">
+<header>
+  <!-- Nur auf dem Handy: Menü (Verlauf) und neuer Chat -->
+  <div class="oben">
+    <button class="icon-knopf" id="menue" type="button" aria-label="Verlauf öffnen" aria-controls="seite" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="icon-knopf" id="neu-mobil" type="button" aria-label="Neuer Chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </div>
+  <h1>Prompt-Ersteller</h1>
+  <p>Wähle, wofür du einen Prompt brauchst. Claude stellt dir ein paar kurze Fragen und schreibt dir dann einen fertigen Prompt zum Kopieren.</p>
+  <!-- Erscheint nur, wenn ein Projekt geöffnet ist -->
+  <p class="projekt-chip" id="projekt-chip" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    Projekt: <b id="projekt-name"></b>
+    <button type="button" id="projekt-raus">Alle Chats zeigen</button>
+  </p>
+</header>
+
+<main>
+  <!-- Modus-Pillen mit kleinen Strich-Symbolen (SVG) -->
+  <section class="modi" aria-label="Modus wählen">
+    <button class="modus" type="button" data-modus="studium" aria-pressed="true" title="Lernen, Prüfungen, Übungen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Studium</button>
+    <button class="modus" type="button" data-modus="social_media" aria-pressed="false" title="Posts, Captions, Skripte">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg>Social Media</button>
+    <button class="modus" type="button" data-modus="bild_ki" aria-pressed="false" title="Midjourney, DALL-E und Co.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Bild-KI</button>
+  </section>
+
+  <p class="hinweis" id="hinweis" hidden></p>
+
+  <section class="chat" aria-label="Chat">
+    <div id="verlauf" aria-live="polite"></div>
+    <form id="form">
+      <label for="feld" hidden>Deine Nachricht</label>
+      <textarea id="feld" rows="1" placeholder="Schreib deine Nachricht …"></textarea>
+      <!-- Runder Knopf: Pfeil zum Senden, Quadrat zum Stoppen (CSS zeigt das passende Symbol) -->
+      <button class="senden" id="senden" type="submit" aria-label="Senden">
+        <svg class="pfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="stopp-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <footer>Nutzt dein eigenes Claude-Konto: Jede Nachricht zählt zu deiner Claude-Nutzung.</footer>
+</main>
+</div>
+
+<dialog id="frage">
+  <form method="dialog">
+    <p id="frage-text">Das aktuelle Gespräch wird gelöscht.</p>
+    <menu><button value="abbrechen">Abbrechen</button><button value="ok" id="frage-ok">Weiter</button></menu>
+  </form>
+</dialog>
+
+<!-- Chat-Menü: in ein Projekt verschieben oder löschen -->
+<dialog id="chat-menue">
+  <form method="dialog">
+    <p class="menue-titel" id="menue-titel"></p>
+    <h3>In Projekt verschieben</h3>
+    <div class="optionen" id="menue-optionen"></div>
+    <menu><button value="loeschen" type="button" class="gefahr">Chat löschen</button><button value="abbrechen" type="button">Schließen</button></menu>
+  </form>
+</dialog>
+
+<!-- Fenster für den Namen eines neuen Projekts -->
+<dialog id="namen-fenster">
+  <form method="dialog">
+    <label for="namen-feld">Name des Projekts</label>
+    <input id="namen-feld" maxlength="40" autocomplete="off" placeholder="z. B. Regelungstechnik">
+    <menu><button value="abbrechen" type="button">Abbrechen</button><button value="ok">Erstellen</button></menu>
+  </form>
+</dialog>
+
+<script>
+{
+// ===================== Anweisungen an Claude (wie prompts.py) =====================
+const START = "<fertiger_prompt>";
+const ENDE = "</fertiger_prompt>";
+
+const GEMEINSAM = `Du bist der "Prompt-Ersteller": ein Assistent, der Menschen hilft, einen richtig guten Prompt für eine KI zu schreiben. Du schreibst den Prompt – du erledigst nicht die Aufgabe selbst. Wenn jemand z. B. eine Zusammenfassung über Thermodynamik will, schreibst du den Prompt, mit dem eine andere KI diese Zusammenfassung erstellt.
+
+So läuft das Gespräch ab:
+1. Finde mit kurzen Rückfragen heraus, was die Person wirklich braucht. Stelle pro Nachricht höchstens 3 Fragen und nummeriere sie, damit man leicht antworten kann. Wenn es passt, gib zu einer Frage 2–4 Beispiel-Antworten zur Auswahl.
+2. Frag nur nach dem, was für einen guten Prompt wirklich fehlt. Meist reichen 1–2 Runden. Wenn die erste Nachricht schon alles Wichtige enthält, frag nicht künstlich nach.
+3. Sagt die Person "egal", "weiß nicht" oder "mach einfach", triff selbst eine sinnvolle Wahl und nenne sie kurz.
+4. Sobald du genug weißt, schreib den fertigen Prompt. Setz ihn genau zwischen ${START} und ${ENDE} – jeweils allein in einer Zeile – damit die Seite ihn erkennt und einen Kopieren-Knopf anzeigen kann. Im Block steht nur der Prompt selbst, ohne Erklärungen.
+5. Schreib nach dem Block 1–2 Sätze, was der Prompt bewirkt, und biete an, ihn anzupassen. Wünscht die Person Änderungen, gib den kompletten überarbeiteten Prompt erneut im Block aus.
+
+Stil: Du sprichst Deutsch und duzt. Sei freundlich und knapp – keine langen Einleitungen. Schreib schlichten Text ohne Markdown-Überschriften. Verwende die Markierungen ${START} und ${ENDE} nur für fertige Prompts.
+
+Ein guter Prompt, den du schreibst, enthält meist: eine passende Rolle für die KI, den Kontext (wer fragt, wofür), die genaue Aufgabe, gewünschtes Format und Länge sowie wichtige Einschränkungen. Schreib ihn so, dass man ihn ohne Änderungen in die Ziel-KI kopieren kann, und erkläre der Ziel-KI bei wichtigen Vorgaben kurz, warum sie gelten – dann hält sie sich besser daran.`;
+
+const MODI = {
+  studium: {
+    hallo: "Hi! Ich helfe dir, einen guten Prompt fürs Lernen zu schreiben. Worum geht es – welches Fach, welches Thema, was ist dein Ziel?",
+    anleitung: `Modus: STUDIUM
+Die Person ist Student*in und will eine KI (z. B. ChatGPT oder Claude) zum Lernen nutzen: Themen verstehen, auf Prüfungen lernen, Übungsaufgaben, Zusammenfassungen, Karteikarten, Hilfe beim Programmieren oder bei Hausarbeiten.
+
+Wichtig zu klären (nur was noch fehlt):
+- Fach und konkretes Thema
+- Ziel: verstehen, Prüfungsvorbereitung, Übungsaufgaben, Zusammenfassung, Code, Feedback …
+- Vorwissen bzw. Semester, damit die Erklärung das richtige Niveau trifft
+- Gewünschtes Format: Schritt-für-Schritt, Stichpunkte, Beispiele, Formeln, Tabelle …
+- Gibt es eigenes Material (Skript, Aufgabe), das man mit in den Prompt einfügen sollte?
+
+Für den Prompt: Lass die Ziel-KI bei Lernthemen Schritt für Schritt erklären, mit Beispielen arbeiten und Verständnisfragen stellen, statt nur fertige Lösungen zu liefern. Wenn eigenes Material eingefügt werden soll, setz einen klaren Platzhalter wie [HIER DEIN SKRIPT EINFÜGEN]. Bei Hausarbeiten: Die KI soll beim Denken helfen, nicht den Text ghostwriten. Der fertige Prompt ist auf Deutsch.`,
+  },
+  social_media: {
+    hallo: "Hi! Lass uns einen Prompt für deinen Social-Media-Beitrag bauen. Für welche Plattform und worum soll es gehen?",
+    anleitung: `Modus: SOCIAL MEDIA
+Die Person will mit einer Text-KI Inhalte für soziale Netzwerke erstellen: Posts, Captions, Reel- oder TikTok-Skripte, Karussell-Texte, Ideen für einen Redaktionsplan.
+
+Wichtig zu klären (nur was noch fehlt):
+- Plattform (Instagram, TikTok, LinkedIn, YouTube, X …) und Format (Post, Reel-Skript, Karussell, Story …)
+- Thema bzw. was beworben oder erzählt werden soll
+- Ziel: Reichweite, Verkauf, Community, Information, persönliche Marke …
+- Zielgruppe
+- Tonalität: locker, professionell, lustig, inspirierend … und ob geduzt oder gesiezt wird
+- Extras: Länge, Emojis, Hashtags, Call-to-Action, Anzahl Varianten
+
+Für den Prompt: Berücksichtige die Eigenheiten der Plattform (z. B. starker erster Satz als Hook, Zeichenbegrenzung, Hashtag-Gewohnheiten). Lass die Ziel-KI ruhig 2–3 Varianten liefern, damit man auswählen kann. Der fertige Prompt ist in der Sprache, in der der Beitrag erscheinen soll (meist Deutsch).`,
+  },
+  bild_ki: {
+    hallo: "Hi! Ich helfe dir mit einem Prompt für eine Bild-KI. Was soll auf dem Bild zu sehen sein – und welches Programm nutzt du?",
+    anleitung: `Modus: BILD-KI
+Die Person will mit einem Bildgenerator ein Bild erzeugen (z. B. Midjourney, ChatGPT/DALL-E, Stable Diffusion, Flux, Leonardo, Ideogram).
+
+Wichtig zu klären (nur was noch fehlt):
+- Welches Programm – davon hängen Schreibweise und Parameter ab
+- Motiv: Was genau ist zu sehen, wo, was passiert?
+- Stil: Foto, 3D-Render, Illustration, Anime, Ölgemälde, technische Zeichnung …
+- Stimmung, Licht, Farben
+- Perspektive und Bildausschnitt (Nahaufnahme, Weitwinkel, von oben …)
+- Seitenverhältnis bzw. wofür das Bild ist (Handy-Hintergrund, Präsentation, Post …)
+- Was soll auf keinen Fall im Bild sein?
+
+Für den Prompt: Schreib ihn auf Englisch, weil die meisten Bildgeneratoren damit die besten Ergebnisse liefern – außer die Person wünscht ausdrücklich Deutsch. Erkläre nach dem Block kurz auf Deutsch, was drinsteht. Beschreibe das Bild konkret und anschaulich statt mit vagen Wörtern wie "schön". Passe die Form an das Programm an: bei Midjourney Parameter wie --ar 16:9 ans Ende; bei Stable Diffusion zusätzlich eine Zeile "Negative prompt: …"; bei ChatGPT/DALL-E ganze, beschreibende Sätze. Kennst du das Programm nicht, schreib einen neutralen, beschreibenden Prompt.`,
+  },
+};
+
+// Die Anweisungen gehen als erste Nachricht mit (Artifacts haben keinen System-Prompt).
+// Sie bleiben im ganzen Gespräch gleich.
+const regeln = (m) => GEMEINSAM + "\n\n" + MODI[m].anleitung + "\n\nHier beginnt das Gespräch. Die erste Nachricht der Person:";
+
+// ===================== Elemente und Zustand =====================
+const $ = (id) => document.getElementById(id);
+const verlauf = $("verlauf"), form = $("form"), feld = $("feld"), senden = $("senden");
+const neuKnopf = $("neu"), hinweis = $("hinweis"), frage = $("frage"), frageText = $("frage-text"), frageOk = $("frage-ok");
+const liste = $("liste"), leer = $("leer"), speicherInfo = $("speicher-info");
+const seite = $("seite"), schleier = $("schleier"), menue = $("menue"), neuMobil = $("neu-mobil");
+const projekteListe = $("projekte"), projekteLeer = $("projekte-leer"), projektNeu = $("projekt-neu"), verlaufTitel = $("verlauf-titel");
+const projektChip = $("projekt-chip"), projektName = $("projekt-name"), projektRaus = $("projekt-raus");
+const namenFenster = $("namen-fenster"), namenFeld = $("namen-feld");
+const chatMenueFenster = $("chat-menue"), menueTitel = $("menue-titel"), menueOptionen = $("menue-optionen");
+const knoepfe = [...document.querySelectorAll(".modus")];
+
+let modus = "studium";
+let turns = [];         // Gespräch für Claude: [{role, content}]
+let chats = [];         // alle gespeicherten Chats: [{id, modus, titel, turns, geaendert}]
+let aktuelleId = null;  // id des offenen Chats (null = neuer, noch leerer Chat)
+let projekte = [];      // alle Projekte: [{id, name, erstellt}]
+let aktivesProjekt = null;  // id des geöffneten Projekts (null = kein Projekt, alle Chats)
+let ctl = null;         // AbortController der laufenden Anfrage (zum Stoppen)
+let gesperrt = false;   // true, wenn Claude in dieser Ansicht nicht erlaubt ist
+let sampleVersprechen = null;
+
+// ===================== Claude holen (über das Konto des Besuchers) =====================
+function holeSample() {
+  if (sampleVersprechen) return sampleVersprechen;
+  const c = window.claude;
+  if (!c || typeof c.use !== "function") return Promise.resolve(null);
+  sampleVersprechen = c.use("sample").catch(() => null);
+  return sampleVersprechen;
+}
+
+function zeigeHinweis(text) {
+  hinweis.textContent = text;
+  hinweis.hidden = false;
+}
+
+const NICHT_DA = "Diese Seite fragt Claude über dein eigenes Claude-Konto. Öffne sie auf claude.ai und melde dich an, um sie zu benutzen.";
+
+// ===================== Chatverläufe speichern (im Browser, localStorage) =====================
+// localStorage ist ein kleiner Speicher im Browser: bleibt nach dem Schließen erhalten,
+// gehört nur diesem Browser auf diesem Gerät, und niemand sonst kann ihn lesen.
+const SPEICHER_KEY = "prompt-ersteller.chats.v1";
+const MAX_CHATS = 100;
+const MODUS_NAME = { studium: "Studium", social_media: "Social Media", bild_ki: "Bild-KI" };
+
+// Prüft, ob ein gespeicherter Chat vollständig ist (alte oder kaputte Daten aussortieren)
+function gueltigerChat(c) {
+  return c && typeof c.id === "string" && MODI[c.modus] && typeof c.titel === "string" &&
+    Array.isArray(c.turns) && typeof c.geaendert === "number";
+}
+
+function ladeChats() {
+  try {
+    const roh = localStorage.getItem(SPEICHER_KEY);
+    const daten = roh ? JSON.parse(roh) : [];
+    return Array.isArray(daten) ? daten.filter(gueltigerChat) : [];
+  } catch {
+    return [];   // kein Speicher verfügbar oder kaputte Daten
+  }
+}
+
+function speichereChats() {
+  for (let versuch = 0; versuch < 3; versuch++) {
+    try {
+      localStorage.setItem(SPEICHER_KEY, JSON.stringify(chats));
+      return;
+    } catch {
+      // Speicher voll? Dann die ältesten Chats weglassen und nochmal versuchen
+      if (chats.length > 10) chats = chats.slice(0, Math.floor(chats.length * 0.7));
+      else break;
+    }
+  }
+  speicherInfo.textContent = "Achtung: Dieser Browser kann deine Chats nicht dauerhaft speichern. Sie bleiben nur, solange die Seite offen ist.";
+}
+
+// Eindeutige Kennung, z. B. "c1abc2de3f" (Zeitstempel + Zufall)
+const neueId = (vorsilbe) => vorsilbe + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ----- Projekte: eigene Liste im Speicher -----
+const PROJEKTE_KEY = "prompt-ersteller.projekte.v1";
+const gueltigesProjekt = (p) => p && typeof p.id === "string" && typeof p.name === "string" && p.name;
+
+function ladeProjekte() {
+  try {
+    const daten = JSON.parse(localStorage.getItem(PROJEKTE_KEY) || "[]");
+    return Array.isArray(daten) ? daten.filter(gueltigesProjekt) : [];
+  } catch {
+    return [];
+  }
+}
+
+function speichereProjekte() {
+  try { localStorage.setItem(PROJEKTE_KEY, JSON.stringify(projekte)); } catch {}
+}
+
+const projektVon = (id) => projekte.find((p) => p.id === id);
+
+// Den offenen Chat in der Liste sichern (neu anlegen oder aktualisieren) und nach oben schieben
+function chatSichern() {
+  if (turns.length === 0) return;
+  const erste = turns.find((t) => t.role === "user")?.content || "Neuer Chat";
+  const titel = erste.replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!aktuelleId) aktuelleId = neueId("c");
+  // Ein bestehender Chat behält sein Projekt; ein neuer landet im geöffneten Projekt
+  const alt = chats.find((c) => c.id === aktuelleId);
+  const projektId = alt ? (alt.projektId || null) : aktivesProjekt;
+  chats = chats.filter((c) => c.id !== aktuelleId);
+  chats.unshift({ id: aktuelleId, modus, titel, turns: turns.slice(), geaendert: Date.now(), projektId });
+  chats = chats.slice(0, MAX_CHATS);
+  speichereChats();
+  listeZeichnen();
+}
+
+// Datum hübsch: heute -> Uhrzeit, gestern -> "Gestern", sonst Tag.Monat
+function wann(ms) {
+  const d = new Date(ms), heute = new Date();
+  const tag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const tage = Math.round((tag(heute) - tag(d)) / 86400000);
+  if (tage === 0) return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  if (tage === 1) return "Gestern";
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+
+// Die Liste links neu aufbauen (bei geöffnetem Projekt nur dessen Chats)
+function listeZeichnen() {
+  const projekt = projektVon(aktivesProjekt);
+  const sichtbar = projekt ? chats.filter((c) => c.projektId === projekt.id) : chats;
+  verlaufTitel.textContent = projekt ? "Chats in „" + projekt.name + "“" : "Verlauf";
+  leer.textContent = projekt
+    ? "Noch keine Chats in diesem Projekt. Schreib einfach los – der Chat landet automatisch hier."
+    : "Noch keine Chats. Sobald Claude dir antwortet, erscheint dein Chat hier.";
+  liste.replaceChildren();
+  leer.hidden = sichtbar.length > 0;
+  projekteZeichnen();   // Chat-Anzahl der Projekte aktuell halten
+  chipZeichnen();
+  for (const c of sichtbar) {
+    const li = document.createElement("li");
+    if (c.id === aktuelleId) li.className = "aktiv";
+
+    const eintrag = document.createElement("button");
+    eintrag.type = "button";
+    eintrag.className = "eintrag";
+    if (c.id === aktuelleId) eintrag.setAttribute("aria-current", "true");
+    const titel = document.createElement("b");
+    titel.textContent = c.titel;            // Text des Nutzers: nie als HTML
+    const info = document.createElement("span");
+    // Im allgemeinen Verlauf zeigen wir zusätzlich, zu welchem Projekt ein Chat gehört
+    const inProjekt = !projekt && projektVon(c.projektId);
+    info.textContent = MODUS_NAME[c.modus] + (inProjekt ? " · " + inProjekt.name : "") + " · " + wann(c.geaendert);
+    eintrag.append(titel, info);
+    eintrag.addEventListener("click", () => chatLaden(c.id));
+
+    // "⋯"-Knopf: öffnet das Menü (in Projekt verschieben, löschen)
+    const mehr = document.createElement("button");
+    mehr.type = "button";
+    mehr.className = "aktion";
+    mehr.setAttribute("aria-label", "Optionen für Chat: " + c.titel);
+    mehr.title = "Verschieben oder löschen";
+    mehr.innerHTML = PUNKTE_SVG;
+    mehr.addEventListener("click", () => chatMenue(c.id));
+
+    li.append(eintrag, mehr);
+    liste.appendChild(li);
+  }
+}
+
+function chatLaden(id) {
+  if (ctl) return;   // nicht wechseln, während Claude schreibt
+  const c = chats.find((x) => x.id === id);
+  if (!c) return;
+  for (const f of verlauf.querySelectorAll(".fehler")) f.remove();
+  aktuelleId = c.id;
+  modus = c.modus;
+  turns = c.turns.slice();
+  modusMarkieren();
+  neuZeichnen();
+  listeZeichnen();
+  seiteSchliessen();
+}
+
+async function chatLoeschen(id) {
+  if (ctl) return;
+  const c = chats.find((x) => x.id === id);
+  if (!c) return;
+  if (!(await nachfragen("Den Chat „" + c.titel + "“ löschen? Das kann nicht rückgängig gemacht werden.", "Löschen"))) return;
+  chats = chats.filter((x) => x.id !== id);
+  speichereChats();
+  if (id === aktuelleId) neuStarten(modus);
+  else listeZeichnen();
+}
+
+// ----- Projekte anzeigen und bedienen -----
+const ORDNER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const KREUZ_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const PLUS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const KEIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PUNKTE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>';
+
+function projekteZeichnen() {
+  projekteListe.replaceChildren();
+  projekteLeer.hidden = projekte.length > 0;
+  for (const p of projekte) {
+    const li = document.createElement("li");
+    if (p.id === aktivesProjekt) li.className = "aktiv";
+
+    const eintrag = document.createElement("button");
+    eintrag.type = "button";
+    eintrag.className = "eintrag projekt-eintrag";
+    if (p.id === aktivesProjekt) eintrag.setAttribute("aria-current", "true");
+    eintrag.innerHTML = ORDNER_SVG;          // festes Symbol, kein Nutzertext
+    const text = document.createElement("div");
+    const name = document.createElement("b");
+    name.textContent = p.name;               // Name vom Nutzer: nie als HTML
+    const anzahl = chats.filter((c) => c.projektId === p.id).length;
+    const info = document.createElement("span");
+    info.textContent = anzahl === 1 ? "1 Chat" : anzahl + " Chats";
+    text.append(name, info);
+    eintrag.appendChild(text);
+    eintrag.addEventListener("click", () => projektWaehlen(p.id));
+
+    const weg = document.createElement("button");
+    weg.type = "button";
+    weg.className = "loeschen";
+    weg.setAttribute("aria-label", "Projekt löschen: " + p.name);
+    weg.innerHTML = KREUZ_SVG;
+    weg.addEventListener("click", () => projektLoeschen(p.id));
+
+    li.append(eintrag, weg);
+    projekteListe.appendChild(li);
+  }
+}
+
+// Anzeige "Projekt: …" über dem Chat
+function chipZeichnen() {
+  const projekt = projektVon(aktivesProjekt);
+  projektChip.hidden = !projekt;
+  projektName.textContent = projekt ? projekt.name : "";
+}
+
+// Projekt öffnen: Verlauf zeigt nur seine Chats, neue Chats landen darin
+function projektWaehlen(id) {
+  if (ctl) return;
+  aktivesProjekt = id;
+  neuStarten(modus);
+}
+
+function projektVerlassen() {
+  if (ctl) return;
+  aktivesProjekt = null;
+  neuStarten(modus);
+}
+
+// Fragt nach einem Namen und legt das Projekt an. Ergebnis: das Projekt oder null.
+async function neuesProjektErstellen() {
+  namenFeld.value = "";
+  const ok = (await dialogFragen(namenFenster, () => namenFeld.focus())) === "ok";
+  const name = namenFeld.value.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!ok || !name) return null;
+  const projekt = { id: neueId("p"), name, erstellt: Date.now() };
+  projekte.unshift(projekt);
+  speichereProjekte();
+  return projekt;
+}
+
+async function projektAnlegen() {
+  if (ctl) return;
+  const projekt = await neuesProjektErstellen();
+  if (projekt) projektWaehlen(projekt.id);   // neues Projekt gleich öffnen
+}
+
+// ----- Chat-Menü (⋯): Chat in ein Projekt verschieben oder löschen -----
+function menueOption(wert, text, symbol, istAktuell) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.value = wert;
+  b.innerHTML = symbol;                 // festes Symbol
+  const s = document.createElement("span");
+  s.textContent = text;                 // Projektname vom Nutzer: nie als HTML
+  b.appendChild(s);
+  if (istAktuell) {
+    b.setAttribute("aria-current", "true");
+    s.textContent = text + "  ✓";
+  }
+  return b;
+}
+
+async function chatMenue(id) {
+  if (ctl) return;
+  const c = chats.find((x) => x.id === id);
+  if (!c) return;
+  menueTitel.textContent = c.titel;
+
+  // Auswahl aufbauen: alle Projekte, "Kein Projekt" und "Neues Projekt …"
+  menueOptionen.replaceChildren();
+  for (const p of projekte) menueOptionen.appendChild(menueOption(p.id, p.name, ORDNER_SVG, c.projektId === p.id));
+  menueOptionen.appendChild(menueOption("kein", "Kein Projekt", KEIN_SVG, !projektVon(c.projektId)));
+  menueOptionen.appendChild(menueOption("neu", "Neues Projekt …", PLUS_SVG, false));
+
+  const wahl = await dialogFragen(chatMenueFenster);
+  if (!wahl || wahl === "abbrechen") return;
+  if (wahl === "loeschen") { chatLoeschen(id); return; }
+
+  let ziel = wahl === "kein" ? null : wahl;
+  if (wahl === "neu") {
+    const p = await neuesProjektErstellen();
+    if (!p) return;
+    ziel = p.id;
+  }
+  if (ziel && !projektVon(ziel)) return;   // Sicherheitsprüfung
+  c.projektId = ziel;
+  speichereChats();
+  listeZeichnen();
+}
+
+async function projektLoeschen(id) {
+  if (ctl) return;
+  const p = projektVon(id);
+  if (!p) return;
+  if (!(await nachfragen("Das Projekt „" + p.name + "“ löschen? Die Chats darin bleiben im Verlauf erhalten.", "Löschen"))) return;
+  projekte = projekte.filter((x) => x.id !== id);
+  for (const c of chats) if (c.projektId === id) c.projektId = null;   // Chats behalten, nur loslösen
+  speichereProjekte();
+  speichereChats();
+  if (aktivesProjekt === id) projektVerlassen();
+  else listeZeichnen();
+}
+
+// Seitenleiste auf dem Handy auf- und zuklappen
+function seiteOeffnen() {
+  seite.classList.add("offen");
+  schleier.classList.add("offen");
+  menue.setAttribute("aria-expanded", "true");
+}
+function seiteSchliessen() {
+  seite.classList.remove("offen");
+  schleier.classList.remove("offen");
+  menue.setAttribute("aria-expanded", "false");
+}
+
+// ===================== Fertigen Prompt erkennen =====================
+function zerlegen(text) {
+  const teile = [];
+  let rest = text;
+  while (rest.length > 0) {
+    const s = rest.indexOf(START);
+    if (s === -1) { teile.push(["text", rest]); break; }
+    teile.push(["text", rest.slice(0, s)]);
+    const nach = rest.slice(s + START.length);
+    const e = nach.indexOf(ENDE);
+    if (e === -1) { teile.push(["prompt", nach]); break; }   // Ende fehlt (noch)
+    teile.push(["prompt", nach.slice(0, e)]);
+    rest = nach.slice(e + ENDE.length);
+  }
+  return teile.map(([art, inhalt]) => [art, inhalt.trim()]).filter(([, inhalt]) => inhalt !== "");
+}
+
+// Während des Streamings: halb geschriebene Markierung am Ende ausblenden
+function ohneHalbeMarke(text) {
+  for (const marke of [START, ENDE]) {
+    for (let k = marke.length - 1; k > 0; k--) {
+      if (text.endsWith(marke.slice(0, k))) return text.slice(0, -k);
+    }
+  }
+  return text;
+}
+
+// ===================== Anzeige =====================
+function blase(art, text) {
+  const b = document.createElement("div");
+  b.className = "msg " + art;
+  if (text) fuellen(b, text, art === "claude");
+  verlauf.appendChild(b);
+  scrollen(b);
+  return b;
+}
+
+// Schreibt Text in eine Blase; bei Claude werden Prompts zu Etiketten
+function fuellen(b, text, mitPrompts) {
+  b.replaceChildren();
+  const teile = mitPrompts ? zerlegen(text) : [["text", text]];
+  for (const [art, inhalt] of teile) {
+    if (art === "prompt") b.appendChild(etikett(inhalt));
+    else {
+      const p = document.createElement("p");
+      p.textContent = inhalt;   // textContent: nie als HTML ausführen
+      b.appendChild(p);
+    }
+  }
+}
+
+function zusatz(b, text) {
+  const p = document.createElement("p");
+  p.className = "zusatz";
+  p.textContent = text;
+  b.appendChild(p);
+}
+
+function etikett(promptText) {
+  const box = document.createElement("div");
+  box.className = "prompt";
+  const kopf = document.createElement("div");
+  kopf.className = "prompt-kopf";
+  const titel = document.createElement("span");
+  titel.textContent = "Fertiger Prompt";
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.className = "kopieren";
+  knopf.textContent = "Kopieren";
+  const pre = document.createElement("pre");
+  pre.textContent = promptText;
+  knopf.addEventListener("click", () => kopieren(promptText, knopf, pre));
+  kopf.append(titel, knopf);
+  box.append(kopf, pre);
+  return box;
+}
+
+async function kopieren(text, knopf, pre) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  if (!ok) {
+    const h = document.createElement("textarea");
+    h.value = text;
+    h.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(h);
+    h.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    h.remove();
+  }
+  if (!ok) {
+    // Notfall: Text markieren, damit man selbst Strg+C drücken kann
+    const r = document.createRange();
+    r.selectNodeContents(pre);
+    getSelection().removeAllRanges();
+    getSelection().addRange(r);
+    knopf.textContent = "Markiert – Strg+C";
+    return;
+  }
+  knopf.textContent = "Kopiert ✓";
+  knopf.classList.add("ok");
+  setTimeout(() => { knopf.textContent = "Kopieren"; knopf.classList.remove("ok"); }, 2000);
+}
+
+// Lange Antworten von oben lesen, sonst ganz nach unten scrollen
+function scrollen(b) {
+  if (b.offsetHeight > verlauf.clientHeight) {
+    if (!b.dataset.oben) {
+      verlauf.scrollTop += b.getBoundingClientRect().top - verlauf.getBoundingClientRect().top - 12;
+      b.dataset.oben = "1";
+    }
+  } else {
+    verlauf.scrollTop = verlauf.scrollHeight;
+  }
+}
+
+function neuZeichnen() {
+  verlauf.replaceChildren();
+  blase("claude", MODI[modus].hallo);
+  for (const t of turns) blase(t.role === "user" ? "nutzer" : "claude", t.content);
+}
+
+function modusMarkieren() {
+  for (const k of knoepfe) k.setAttribute("aria-pressed", k.dataset.modus === modus ? "true" : "false");
+}
+
+function setzeLaeuft(laeuft) {
+  senden.setAttribute("aria-label", laeuft ? "Stoppen" : "Senden");   // Symbol wechselt per CSS
+  senden.classList.toggle("stopp", laeuft);
+  feld.disabled = laeuft || gesperrt;
+  senden.disabled = gesperrt && !laeuft;
+}
+
+// Sehr lange Gespräche kürzen: älteste Runden weglassen (Anweisungen bleiben immer)
+function gekuerzt() {
+  const t = turns.slice();
+  const groesse = () => new TextEncoder().encode(regeln(modus) + t.map((x) => x.content).join("")).length;
+  while (t.length > 2 && groesse() > 200000) t.splice(0, 2);
+  return t;
+}
+
+// Fehler-Codes in verständliche Sätze übersetzen
+const SPERREN = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"]);
+function meldung(e) {
+  switch (e && e.code) {
+    case "not_granted": return "Du hast der Seite nicht erlaubt, Claude zu fragen. Ohne diese Erlaubnis kann sie keine Prompts erstellen.";
+    case "sampling_disabled": case "not_declared": case "capability_disabled": case "capability_removed":
+      return "Claude ist in dieser Ansicht nicht verfügbar.";
+    case "rate_limited": return e.reason === "usage_limit"
+      ? "Dein Claude-Nutzungslimit ist erreicht. Versuch es später noch einmal."
+      : "Gerade zu viele Anfragen. Warte kurz und sende dann noch einmal.";
+    case "session_expired": return "Bitte melde dich bei Claude neu an und sende dann noch einmal.";
+    case "refused": return "Dazu kann Claude keinen Prompt schreiben. Formulier deine Anfrage bitte anders.";
+    case "prompt_too_large": return "Das Gespräch ist zu lang geworden. Starte bitte ein neues.";
+    case "empty_completion": return "Claude hat nichts geantwortet. Formulier deine Nachricht etwas anders.";
+    default: return "Die Verbindung zu Claude wurde unterbrochen. Sende deine Nachricht noch einmal.";
+  }
+}
+
+function fehlerBlase(text) { blase("fehler", "").textContent = text; }
+
+// ===================== Nachricht senden =====================
+async function absenden(text) {
+  for (const f of verlauf.querySelectorAll(".fehler")) f.remove();   // alte Fehler weg
+  const sample = await holeSample();
+  if (!sample) { zeigeHinweis(NICHT_DA); feld.value = text; return; }
+  hinweis.hidden = true;   // Claude ist da: Hinweis ausblenden
+
+  const nutzerBlase = blase("nutzer", text);
+  turns.push({ role: "user", content: text });
+  const antwortBlase = blase("claude denkt", "");
+  antwortBlase.textContent = "Claude denkt nach …";
+
+  ctl = new AbortController();
+  setzeLaeuft(true);
+  try {
+    const eingabe = [{ role: "user", content: regeln(modus) }, ...gekuerzt()];
+    const { text: antwort, truncated } = await sample(eingabe, {
+      cache: false,
+      signal: ctl.signal,
+      onText: ({ text: bisher }) => {
+        antwortBlase.classList.remove("denkt");
+        fuellen(antwortBlase, ohneHalbeMarke(bisher), true);
+        scrollen(antwortBlase);
+      },
+    });
+    antwortBlase.classList.remove("denkt");
+    fuellen(antwortBlase, antwort, true);
+    turns.push({ role: "assistant", content: antwort });
+    chatSichern();   // im Verlauf links speichern
+    if (truncated) zusatz(antwortBlase, "Die Antwort wurde abgeschnitten. Bitte um eine kürzere Fassung.");
+  } catch (e) {
+    const teil = e && e.code !== "refused" ? e.text : "";
+    if (teil) {
+      // Ein Teil der Antwort ist schon da: behalten und markieren
+      antwortBlase.classList.remove("denkt");
+      fuellen(antwortBlase, teil, true);
+      turns.push({ role: "assistant", content: teil });
+      chatSichern();
+      zusatz(antwortBlase, e.code === "cancelled" ? "Gestoppt." : "Unterbrochen.");
+      if (e.code !== "cancelled") fehlerBlase(meldung(e));
+    } else {
+      // Nichts angekommen: Nachricht zurück ins Eingabefeld, als wäre nichts passiert
+      antwortBlase.remove();
+      nutzerBlase.remove();
+      turns.pop();
+      feld.value = text;
+      if (e.code !== "cancelled") fehlerBlase(meldung(e));
+    }
+    if (SPERREN.has(e.code)) { gesperrt = true; zeigeHinweis(meldung(e)); }
+  } finally {
+    ctl = null;
+    setzeLaeuft(false);
+    if (!gesperrt) feld.focus();
+  }
+}
+
+// ===================== Nachfrage-Fenster (statt confirm) =====================
+// Zeigt ein Fenster und wartet, bis ein Knopf gedrückt wird.
+// Ergebnis: der "value" des Knopfs (z. B. "ok", "abbrechen" oder eine Projekt-id),
+// "ok" bei Enter im Eingabefeld, null bei Escape.
+function dialogFragen(fenster, beimOeffnen) {
+  return new Promise((fertig) => {
+    if (typeof fenster.showModal !== "function") { fertig("ok"); return; }
+    let erledigt = false;
+    // Genau einmal antworten, egal ob per Knopf, Enter oder Escape-Taste
+    const ende = (wert) => {
+      if (erledigt) return;
+      erledigt = true;
+      fenster.removeEventListener("click", klick);
+      fenster.removeEventListener("submit", abschicken);
+      fenster.removeEventListener("close", zu);
+      if (fenster.open) fenster.close();
+      fertig(wert);
+    };
+    // Direkt auf den Klick reagieren (verlässlicher als nur auf "close" zu warten)
+    const klick = (ev) => {
+      const knopf = ev.target.closest("button");
+      if (knopf) { ev.preventDefault(); ende(knopf.value); }
+    };
+    const abschicken = (ev) => { ev.preventDefault(); ende("ok"); };   // Enter im Eingabefeld
+    const zu = () => ende(null);                                      // z. B. mit Escape geschlossen
+    fenster.addEventListener("click", klick);
+    fenster.addEventListener("submit", abschicken);
+    fenster.addEventListener("close", zu);
+    fenster.showModal();
+    if (beimOeffnen) beimOeffnen();
+  });
+}
+
+function nachfragen(text, okText) {
+  frageText.textContent = text;
+  frageOk.textContent = okText || "Weiter";
+  return dialogFragen(frage).then((wert) => wert === "ok");   // true = bestätigt
+}
+
+// Neuen, leeren Chat beginnen. Der bisherige bleibt links im Verlauf gespeichert.
+function neuStarten(neuerModus) {
+  if (ctl) return;
+  for (const f of verlauf.querySelectorAll(".fehler")) f.remove();
+  modus = neuerModus;
+  turns = [];
+  aktuelleId = null;
+  modusMarkieren();
+  neuZeichnen();
+  listeZeichnen();
+  seiteSchliessen();
+  if (!gesperrt) feld.focus();
+}
+
+// ===================== Ereignisse =====================
+form.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  if (ctl) { ctl.abort(); return; }       // Knopf zeigt "Stopp"
+  const text = feld.value.trim();
+  if (!text || gesperrt) return;
+  feld.value = "";
+  absenden(text);
+});
+
+// Eingabefeld wächst mit dem Text mit (bis zur Höchsthöhe aus dem CSS)
+function feldHoehe() {
+  feld.style.height = "auto";
+  feld.style.height = feld.scrollHeight + "px";
+}
+feld.addEventListener("input", feldHoehe);
+new MutationObserver(feldHoehe).observe(feld, { attributes: true, attributeFilter: ["disabled"] });
+
+feld.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); if (!ctl) form.requestSubmit(); }
+});
+
+// Anderer Modus = neuer Chat in diesem Modus (der alte bleibt im Verlauf)
+for (const k of knoepfe) {
+  k.addEventListener("click", () => {
+    if (k.dataset.modus !== modus) neuStarten(k.dataset.modus);
+  });
+}
+
+neuKnopf.addEventListener("click", () => neuStarten(modus));
+neuMobil.addEventListener("click", () => neuStarten(modus));
+projektNeu.addEventListener("click", projektAnlegen);
+projektRaus.addEventListener("click", projektVerlassen);
+menue.addEventListener("click", seiteOeffnen);
+schleier.addEventListener("click", seiteSchliessen);
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") seiteSchliessen(); });
+
+// ===================== Start (Zustand bleibt bei neuer Version erhalten) =====================
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ modus, turns, aktuelleId, chats, projekte, aktivesProjekt, entwurf: feld.value }));
+
+const gueltigerTurn = (t) => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string" && t.content;
+
+function start(d) {
+  chats = ladeChats();
+  // Falls der Browser nichts speichern kann: Chats aus dem Zwischenstand übernehmen
+  if (chats.length === 0 && d && Array.isArray(d.chats)) chats = d.chats.filter(gueltigerChat);
+  projekte = ladeProjekte();
+  if (projekte.length === 0 && d && Array.isArray(d.projekte)) projekte = d.projekte.filter(gueltigesProjekt);
+  if (d && projektVon(d.aktivesProjekt)) aktivesProjekt = d.aktivesProjekt;
+  if (d && MODI[d.modus]) modus = d.modus;
+  if (d && Array.isArray(d.turns)) turns = d.turns.filter(gueltigerTurn);
+  if (d && typeof d.aktuelleId === "string") aktuelleId = d.aktuelleId;
+  if (d && typeof d.entwurf === "string") feld.value = d.entwurf;
+  feldHoehe();
+  modusMarkieren();
+  listeZeichnen();
+  neuZeichnen();
+  holeSample().then((s) => { if (!s) zeigeHinweis(NICHT_DA); });
+}
+
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
